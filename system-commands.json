@@ -1,0 +1,14 @@
+{
+  "commands": [
+    { "name": "ports", "description": "Show open ports and listening services", "command": "ss -tulnp" },
+    { "name": "disk", "description": "Show disk partitions and usage", "command": "lsblk && echo '---' && df -h" },
+    { "name": "processes", "description": "Show running processes (top 20 by CPU)", "command": "ps aux --sort=-%cpu | head -20" },
+    { "name": "memory", "description": "Show memory usage and statistics", "command": "free -h && echo '---' && vmstat" },
+    { "name": "network", "description": "Show network interfaces and connections", "command": "ip addr && echo '---' && ss -s" },
+    { "name": "docker", "description": "Show Docker containers and images", "command": "docker ps -a && echo '---' && docker images" },
+    { "name": "services", "description": "Show running systemd services", "command": "systemctl list-units --type=service --state=running --no-pager" },
+    { "name": "load", "description": "Show system load and uptime", "command": "uptime && echo '---' && w" },
+    { "name": "logs", "description": "Show recent system logs", "command": "journalctl -n 50 --no-pager" },
+    { "name": "users", "description": "Show logged in users", "command": "who && echo '---' && last -n 10" }
+  ]
+}
