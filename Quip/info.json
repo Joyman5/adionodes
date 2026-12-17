@@ -1,0 +1,12 @@
+{
+  "name": "Quip",
+  "description": "Quip Network CPU node (Docker Compose)",
+  "cpu": "2 CPU",
+  "ram": "4 GB RAM",
+  "disk": "20 GB SSD",
+  "os": "Ubuntu 22.04",
+  "containers": [
+    "quip-cpu",
+    "quip-validator"
+  ]
+}
