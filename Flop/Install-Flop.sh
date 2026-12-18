@@ -47,15 +47,27 @@ npm install --no-audit --no-fund --silent
 printGreen "[3/6] Wallet"
 if [ ! -f "$DIR/wallet.json" ]; then
   for cand in /root/wallet.json "$HOME/wallet.json"; do
-    if [ -f "$cand" ]; then mv "$cand" "$DIR/wallet.json"; break; fi
+    if [ -f "$cand" ]; then mv "$cand" "$DIR/wallet.json"; echo "Using $cand"; break; fi
   done
 fi
-if [ ! -f "$DIR/wallet.json" ]; then
-  printRed "wallet.json not found."
-  echo "Upload your EXISTING FLOP testnet keystore to /root/wallet.json"
-  echo "(Termius: SFTP tab, drag the file into /root), then run install again."
-  exit 1
-fi
+while [ ! -f "$DIR/wallet.json" ]; do
+  echo "Paste the full contents of your EXISTING FLOP testnet wallet.json"
+  echo "(the encrypted keystore, starts with {). Then press Enter on an empty line:"
+  JSON=""
+  while IFS= read -r line; do
+    [ -z "$line" ] && [ -n "$JSON" ] && break
+    JSON+="$line"$'\n'
+  done
+  [ -n "$JSON" ] || { printRed "No input, stopping"; exit 1; }
+  if printf '%s' "$JSON" | python3 -c 'import sys,json; d=json.load(sys.stdin); sys.exit(0 if isinstance(d,dict) and ("encoded" in d or "crypto" in d or "address" in d) else 1)' 2>/dev/null; then
+    umask 077
+    printf '%s' "$JSON" > "$DIR/wallet.json"
+    unset JSON
+    printGreen "wallet.json saved"
+  else
+    printRed "That is not a keystore JSON. Try again (Ctrl+C to cancel)."
+  fi
+done
 chmod 600 "$DIR/wallet.json"
 npx --yes @flop-labs/cli@0.11.1 keys inspect "$DIR/wallet.json" || true
 
