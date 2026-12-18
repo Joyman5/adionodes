@@ -2,10 +2,35 @@
   "name": "Other",
   "description": "Utility scripts for server setup",
   "scripts": [
-    { "name": "docker-install", "description": "Install Docker Engine and the Compose plugin", "file": "Install-Docker.sh" },
-    { "name": "docker-uninstall", "description": "Remove Docker and all its data", "file": "Uninstall-Docker.sh" },
-    { "name": "rust", "description": "Install Rust and Cargo via rustup", "file": "install_rust.sh" },
-    { "name": "ufw", "description": "Install UFW firewall, keep SSH open, enable it", "file": "install_ufw.sh" },
-    { "name": "server-status", "description": "CPU, RAM, disk, network and top processes in one screen", "file": "server_status.sh" }
+    {
+      "name": "docker-install",
+      "description": "Install Docker Engine and the Compose plugin",
+      "file": "Install-Docker.sh"
+    },
+    {
+      "name": "docker-uninstall",
+      "description": "Remove Docker and all its data",
+      "file": "Uninstall-Docker.sh"
+    },
+    {
+      "name": "rust",
+      "description": "Install Rust and Cargo via rustup",
+      "file": "install_rust.sh"
+    },
+    {
+      "name": "ufw",
+      "description": "Install UFW firewall, keep SSH open, enable it",
+      "file": "install_ufw.sh"
+    },
+    {
+      "name": "server-status",
+      "description": "CPU, RAM, disk, network and top processes in one screen",
+      "file": "server_status.sh"
+    },
+    {
+      "name": "flop-reclaim",
+      "description": "FLOP: return escrow from stuck channels (fee check, asks first)",
+      "file": "flop_reclaim.sh"
+    }
   ]
 }
