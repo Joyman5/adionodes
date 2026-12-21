@@ -1,9 +1,9 @@
 {
   "name": "Flop",
-  "description": "FLOP Labs testnet agent: faucet claim + inference sessions that mint agent vouchers (community scripts, pinned and reviewed)",
+  "description": "FLOP Labs testnet agent: official faucet claim + paid inference that mints agent vouchers",
   "cpu": "1 CPU",
   "ram": "1 GB RAM",
   "disk": "5 GB SSD",
-  "os": "Ubuntu 22.04",
-  "guide": "https://github.com/0andadream/flop-testnet-faucet-guide"
+  "os": "Ubuntu 22.04 / 24.04",
+  "guide": "https://docs.flop.network"
 }
