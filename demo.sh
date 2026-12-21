@@ -1,8 +1,8 @@
 #!/bin/bash
 # Run the console against the scripts in this repo, without GitHub.
-# Needs the adionodes binary next to this file (see Releases).
-# Safe to try: nodes, tempo, info, view install, my, system, hardware, help.
+# Needs the airdropsionodes binary next to this file (see Releases).
+# Safe to try: nodes, flop, view flop install, status flop, help.
 cd "$(dirname "$0")"
-BIN=./adionodes
-[ -x "$BIN" ] || BIN=./adionodes-linux-amd64
-ADIONODES_LOCAL_PATH="$PWD" "$BIN" "$@"
+BIN=./airdropsionodes
+[ -x "$BIN" ] || BIN=./airdropsionodes-linux-amd64
+AIRDROPSIONODES_LOCAL_PATH="$PWD" "$BIN" "$@"
