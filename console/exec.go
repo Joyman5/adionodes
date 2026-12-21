@@ -50,7 +50,6 @@ func prepareScript(raw []byte) ([]byte, error) {
 
 // runScript fetches a script from the source and runs it with the terminal attached.
 func (a *App) runScript(path string, args ...string) error {
-	info("Loading %s", paint(cBold, path))
 	raw, err := a.src.Read(path)
 	if err != nil {
 		return fmt.Errorf("could not load %s: %w", path, err)
@@ -60,7 +59,7 @@ func (a *App) runScript(path string, args ...string) error {
 		a.log.Printf("REFUSED %s: %v", path, err)
 		return err
 	}
-	tmp, err := os.CreateTemp("", "adionodes-*.sh")
+	tmp, err := os.CreateTemp("", "airdropsionodes-*.sh")
 	if err != nil {
 		return err
 	}
@@ -76,7 +75,7 @@ func (a *App) runScript(path string, args ...string) error {
 	start := time.Now()
 	cmd := exec.Command("bash", append([]string{tmp.Name()}, args...)...)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
-	cmd.Env = append(os.Environ(), "ADIONODES=1", "ADIONODES_REPO_FILE="+path)
+	cmd.Env = append(os.Environ(), "AIRDROPSIONODES=1", "AIRDROPSIONODES_REPO_FILE="+path)
 	a.log.Printf("RUN %s %v", path, args)
 	err = a.runForeground(cmd)
 	fmt.Println(paint(cGray, line(60)))
@@ -86,7 +85,7 @@ func (a *App) runScript(path string, args ...string) error {
 		return fmt.Errorf("%s finished with an error (%v) after %s", filepath.Base(path), err, took)
 	}
 	a.log.Printf("OK %s in %s", path, took)
-	ok("%s finished in %s", filepath.Base(path), took)
+	ok("Done in %s", took)
 	return nil
 }
 

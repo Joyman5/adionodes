@@ -1,4 +1,4 @@
-// adionodes: airdrops.io nodes console.
+// airdropsionodes: airdrops.io nodes console.
 // An interactive shell that loads node scripts (Install/Delete/Update/Logs/Status)
 // from a GitHub repo or a local folder and runs them on the server.
 package main
@@ -18,7 +18,7 @@ import (
 
 // Set at build time: -ldflags "-X main.defaultRepo=owner/repo -X main.version=1.0.0"
 var (
-	version       = "1.2.0"
+	version       = "1.3.0"
 	defaultRepo   = "OWNER/REPO"
 	defaultBranch = "main"
 )
@@ -40,6 +40,12 @@ func env(key, def string) string {
 	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
 		return v
 	}
+	// older name of the same setting
+	if old, found := strings.CutPrefix(key, "AIRDROPSIONODES_"); found {
+		if v := strings.TrimSpace(os.Getenv("ADIONODES_" + old)); v != "" {
+			return v
+		}
+	}
 	return def
 }
 
@@ -47,7 +53,7 @@ func newApp() *App {
 	a := &App{in: bufio.NewReader(os.Stdin)}
 
 	home, _ := os.UserHomeDir()
-	a.home = filepath.Join(home, ".adionodes")
+	a.home = filepath.Join(home, ".airdropsionodes")
 	logDir := filepath.Join(a.home, "logs")
 	var w io.Writer = io.Discard
 	if os.MkdirAll(logDir, 0o700) == nil {
@@ -57,11 +63,11 @@ func newApp() *App {
 	}
 	a.log = log.New(w, "", log.LstdFlags)
 
-	if p := env("ADIONODES_LOCAL_PATH", ""); p != "" {
+	if p := env("AIRDROPSIONODES_LOCAL_PATH", ""); p != "" {
 		a.raw = localSource{root: p}
 	} else {
-		token := env("ADIONODES_GITHUB_TOKEN", env("GITHUB_TOKEN", ""))
-		a.raw = newGitHubSource(env("ADIONODES_REPO", defaultRepo), env("ADIONODES_REF", env("ADIONODES_BRANCH", defaultBranch)), token)
+		token := env("AIRDROPSIONODES_GITHUB_TOKEN", env("GITHUB_TOKEN", ""))
+		a.raw = newGitHubSource(env("AIRDROPSIONODES_REPO", defaultRepo), env("AIRDROPSIONODES_REF", env("AIRDROPSIONODES_BRANCH", defaultBranch)), token)
 	}
 	a.src = a.raw
 	a.ed = newEditor(a.in, filepath.Join(a.home, "history"))
@@ -97,11 +103,11 @@ func main() {
 	a := newApp()
 	a.log.Printf("START v%s source=%s", version, a.src.Describe())
 
-	// One-shot mode: adionodes install tempo
+	// One-shot mode: airdropsionodes install tempo
 	if len(os.Args) > 1 {
 		switch os.Args[1] {
 		case "-v", "--version", "version":
-			fmt.Println("adionodes", version)
+			fmt.Println("airdropsionodes", version)
 			return
 		case "-h", "--help":
 			a.help()
@@ -274,7 +280,7 @@ func (a *App) exec(lineIn string) bool {
 			for _, act := range n.actionNames() {
 				bold = append(bold, paint(cBold, act))
 			}
-			info("You are in %s. Type %s or %s", paint(cBold, n.Name), strings.Join(bold, ", "), paint(cBold, "back"))
+			info("%s: %s · %s", paint(cBold, n.Name), strings.Join(bold, " · "), paint(cBold, "back"))
 			return false
 		}
 		fail("Unknown command %q. Type %s", cmd, paint(cBold, "help"))
@@ -304,56 +310,56 @@ func (a *App) exampleNode() string {
 func (a *App) welcome() {
 	s := a.sys
 	fmt.Println()
-	fmt.Printf("  %s %s   %s %d cores   %s %.1f GB   %s %.0f GB free\n",
-		paint(cGray, "Server"), paint(cBold, s.Hostname),
-		paint(cGray, "CPU"), s.Cores,
-		paint(cGray, "RAM"), s.RAMTotalGB,
-		paint(cGray, "Disk"), s.DiskFreeGB)
+	fmt.Printf("  %s %s · %d CPU · %.1f GB RAM · %.0f GB free\n",
+		paint(cGray, "Server"), paint(cBold, s.Hostname), s.Cores, s.RAMTotalGB, s.DiskFreeGB)
 	if a.cat != nil {
-		fmt.Printf("  %s %d nodes · %d tools · %d system commands\n", paint(cGray, "Loaded"), len(a.cat.Nodes), len(a.cat.Other), len(a.cat.System))
-	}
-	fmt.Printf("  %s %s · %s\n", paint(cGray, "Source"), a.src.Describe(), a.trust.label())
-	if a.trust != trustSigned {
-		fmt.Println("  " + paint(cYellow, "! Scripts are not signed. Fine for a demo, sign them before real use (see README)."))
+		names := []string{}
+		for _, nd := range a.cat.Nodes {
+			names = append(names, strings.ToLower(nd.Name))
+		}
+		fmt.Printf("  %s %s\n", paint(cGray, "Nodes "), strings.Join(names, ", "))
 	}
 	fmt.Println()
-	fmt.Printf("  Type %s to see nodes, %s for all commands, %s to quit.\n\n", paint(cBold+cCyan, "nodes"), paint(cBold+cCyan, "help"), paint(cBold+cCyan, "exit"))
+	fmt.Printf("  %s list · %s start farming FLOP · %s commands · %s quit\n\n",
+		paint(cBold+cCyan, "nodes"), paint(cBold+cCyan, "install flop"), paint(cBold+cCyan, "help"), paint(cBold+cCyan, "exit"))
 }
 
 func (a *App) help() {
-	section("Main menu")
+	cmd := func(x string) string { return paint(cBold+cCyan, x) }
+	n := a.exampleNode()
+	section("Commands")
 	rows := [][]string{
-		{"nodes", "List nodes with requirements and whether this server fits"},
-		{"my", "Nodes installed on this server and their state"},
-		{"<node>", "Open a node, for example: " + a.exampleNode()},
-		{"install <node>", "Install a node (also: status, logs, update, delete and any extra action the node lists)"},
-		{"info <node>", "Requirements of a node compared to this server"},
-		{"view <node> <action>", "Read a script before running it"},
-		{"system [name]", "Server diagnostics: ports, disk, memory, docker..."},
-		{"other [name]", "Utility scripts: Docker, Rust, UFW, server status"},
-		{"hardware", "This server: CPU, RAM, disk, OS, uptime"},
-		{"refresh", "Reload scripts from the repo"},
-		{"about", "Version, script source, commit and signature"},
-		{"history", "Last commands (arrows ↑ ↓ and Tab also work)"},
-		{"clear", "Clear the screen"},
+		{"nodes", "List nodes"},
+		{"install " + n, "Install a node"},
+		{"status " + n, "Is it working"},
+		{"logs " + n, "Live log (Ctrl+C to stop)"},
+		{"update " + n, "Update"},
+		{"delete " + n, "Remove"},
+		{"view " + n + " install", "Show a script before running it"},
+		{"other", "Extra tools (Docker, firewall...)"},
+		{"system", "Server checks (ports, disk, memory...)"},
+		{"hardware", "This server's CPU, RAM, disk"},
 		{"exit", "Quit"},
 	}
-	table([]string{"COMMAND", "WHAT IT DOES"}, rows, map[int]func(string) string{0: func(s string) string { return paint(cBold+cCyan, s) }})
-
-	section("Inside a node")
-	rows = [][]string{
-		{"install", "Install and start the node"},
-		{"status", "Is it running, version, sync"},
-		{"logs", "Follow logs (Ctrl+C to stop, the console stays open)"},
-		{"update", "Update to the latest version"},
-		{"delete", "Remove the node (asks first)"},
-		{"info", "Requirements and fit check"},
-		{"view <action>", "Read the script, for example: view install"},
-		{"back", "Return to the main menu"},
+	if a.cat != nil {
+		if nd := a.cat.Find(n); nd != nil {
+			std := map[string]bool{"install": true, "status": true, "logs": true, "update": true, "delete": true}
+			var extra [][]string
+			for _, act := range nd.actionNames() {
+				if !std[act] {
+					desc := map[string]string{"vouchers": "Vouchers earned so far"}[act]
+					if desc == "" {
+						desc = "Extra command of " + nd.Name
+					}
+					extra = append(extra, []string{act + " " + n, desc})
+				}
+			}
+			rows = append(rows[:6], append(extra, rows[6:]...)...)
+		}
 	}
-	table([]string{"COMMAND", "WHAT IT DOES"}, rows, map[int]func(string) string{0: func(s string) string { return paint(cBold+cCyan, s) }})
+	table([]string{"", ""}, rows, map[int]func(string) string{0: cmd})
 	fmt.Println()
-	info("One-shot from bash: %s", paint(cBold, "adionodes install "+a.exampleNode()))
+	info("Also from bash: %s", paint(cBold, "airdropsionodes status "+n))
 	fmt.Println()
 }
 
@@ -383,7 +389,7 @@ func (a *App) nodes() {
 		6: func(s string) string { return paint(cGray, s) },
 	})
 	fmt.Println()
-	info("FITS compares CPU cores, total RAM and free disk of this server. Open a node by typing its name.")
+	info("FITS ✓ = this server is big enough")
 	fmt.Println()
 }
 
@@ -440,29 +446,8 @@ func (a *App) action(n *Node, act string) {
 		fail("%s has no %s script", n.Name, act)
 		return
 	}
-	switch act {
-	case "install":
-		if checkFit(n, a.sys).all() == -1 {
-			warn("This server is below the requirements of %s.", n.Name)
-			if !a.confirm("Install anyway? [y/N] ") {
-				info("Cancelled")
-				return
-			}
-		}
-		if !a.review(path) {
-			return
-		}
-	case "update":
-		if !a.review(path) {
-			return
-		}
-	case "delete":
-		warn("This removes %s and its data from this server.", paint(cBold, n.Name))
-		info("To read the script first: %s", paint(cBold, "view "+strings.ToLower(n.Name)+" delete"))
-		if !a.confirm(fmt.Sprintf("Type %s to confirm: ", paint(cBold, strings.ToLower(n.Name))), strings.ToLower(n.Name)) {
-			info("Cancelled")
-			return
-		}
+	if act == "install" && checkFit(n, a.sys).all() == -1 {
+		warn("This server is below what %s needs. Installing anyway.", n.Name)
 	}
 	// install, update and delete change the server: one at a time
 	if act == "install" || act == "update" || act == "delete" {
@@ -555,7 +540,7 @@ func (a *App) lock(what string) (func(), error) {
 	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
 		busy, _ := os.ReadFile(p)
 		f.Close()
-		return nil, fmt.Errorf("another adionodes is already running: %s", strings.TrimSpace(string(busy)))
+		return nil, fmt.Errorf("another airdropsionodes is already running: %s", strings.TrimSpace(string(busy)))
 	}
 	_ = f.Truncate(0)
 	_, _ = f.WriteAt([]byte(fmt.Sprintf("%s (pid %d, since %s)\n", what, os.Getpid(), time.Now().Format("15:04:05"))), 0)
@@ -710,10 +695,10 @@ func (a *App) about() {
 	section("About")
 	home, _ := os.UserHomeDir()
 	rows := [][]string{
-		{"Console", "adionodes v" + version},
+		{"Console", "airdropsionodes v" + version},
 		{"Scripts", a.src.Describe()},
 		{"Signature", stripTrust(a.trust)},
-		{"Logs", filepath.Join(home, ".adionodes", "logs")},
+		{"Logs", filepath.Join(home, ".airdropsionodes", "logs")},
 		{"Website", "https://airdrops.io"},
 	}
 	table([]string{"", ""}, rows, map[int]func(string) string{0: func(x string) string { return paint(cGray, x) }})

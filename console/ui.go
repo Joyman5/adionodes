@@ -65,7 +65,9 @@ func table(head []string, rows [][]string, colorCol map[int]func(string) string)
 	for i, h := range head {
 		hb.WriteString("  " + pad(h, widths[i]))
 	}
-	fmt.Println(paint(cBold+cGray, hb.String()))
+	if strings.TrimSpace(hb.String()) != "" {
+		fmt.Println(paint(cBold+cGray, hb.String()))
+	}
 	for _, r := range rows {
 		var b strings.Builder
 		for i, c := range r {

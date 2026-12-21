@@ -129,7 +129,7 @@ func (g *githubSource) get(url, accept string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "adionodes/"+version)
+	req.Header.Set("User-Agent", "airdropsionodes/"+version)
 	if accept != "" {
 		req.Header.Set("Accept", accept)
 	}
@@ -147,11 +147,11 @@ func (g *githubSource) get(url, accept string) ([]byte, error) {
 	}
 	switch {
 	case resp.StatusCode == 404:
-		return nil, fmt.Errorf("not found (404). Private repo? Set ADIONODES_GITHUB_TOKEN")
+		return nil, fmt.Errorf("not found (404). Private repo? Set AIRDROPSIONODES_GITHUB_TOKEN")
 	case resp.StatusCode == 401:
 		return nil, errors.New("GitHub token rejected (401)")
 	case resp.StatusCode == 403 || resp.StatusCode == 429:
-		return nil, fmt.Errorf("GitHub refused the request (%d), probably the rate limit. Set ADIONODES_GITHUB_TOKEN or try later", resp.StatusCode)
+		return nil, fmt.Errorf("GitHub refused the request (%d), probably the rate limit. Set AIRDROPSIONODES_GITHUB_TOKEN or try later", resp.StatusCode)
 	case resp.StatusCode >= 300:
 		return nil, fmt.Errorf("GitHub answered %d", resp.StatusCode)
 	}

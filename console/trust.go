@@ -68,7 +68,7 @@ func publicKey() (ed25519.PublicKey, error) {
 	// A key built into the binary cannot be overridden from the environment.
 	k := strings.TrimSpace(trustedKey)
 	if k == "" {
-		k = strings.TrimSpace(os.Getenv("ADIONODES_TRUSTED_KEY"))
+		k = strings.TrimSpace(os.Getenv("AIRDROPSIONODES_TRUSTED_KEY"))
 	}
 	if k == "" {
 		return nil, nil
@@ -142,7 +142,7 @@ func (v *verifiedSource) Read(path string) ([]byte, error) {
 
 func cmdKeygen(out string) error {
 	if out == "" {
-		out = "adionodes-signing.key"
+		out = "airdropsionodes-signing.key"
 	}
 	if _, err := os.Stat(out); err == nil {
 		return fmt.Errorf("%s already exists, not overwriting", out)
@@ -188,10 +188,10 @@ func signable(dir string) ([]string, error) {
 
 func cmdSign(dir, keyFile string) error {
 	if dir == "" {
-		return errors.New("usage: adionodes sign <scripts-dir> [key-file]")
+		return errors.New("usage: airdropsionodes sign <scripts-dir> [key-file]")
 	}
 	if keyFile == "" {
-		keyFile = "adionodes-signing.key"
+		keyFile = "airdropsionodes-signing.key"
 	}
 	kraw, err := os.ReadFile(keyFile)
 	if err != nil {
@@ -199,7 +199,7 @@ func cmdSign(dir, keyFile string) error {
 	}
 	priv, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(kraw)))
 	if err != nil || len(priv) != ed25519.PrivateKeySize {
-		return errors.New("key file is not an adionodes signing key")
+		return errors.New("key file is not an airdropsionodes signing key")
 	}
 	files, err := signable(dir)
 	if err != nil {
@@ -235,14 +235,14 @@ func cmdSign(dir, keyFile string) error {
 
 func cmdVerify(dir string) error {
 	if dir == "" {
-		return errors.New("usage: adionodes verify <scripts-dir>")
+		return errors.New("usage: airdropsionodes verify <scripts-dir>")
 	}
 	v, err := newVerifiedSource(localSource{root: dir})
 	if err != nil {
 		return err
 	}
 	if v.manifest == nil {
-		return errors.New("no manifest.json, run adionodes sign first")
+		return errors.New("no manifest.json, run airdropsionodes sign first")
 	}
 	files, _ := signable(dir)
 	bad := 0
