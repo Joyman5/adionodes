@@ -169,11 +169,11 @@ TimeoutStartSec=15min
 UNIT
 cat > /etc/systemd/system/flop-claim.timer <<UNIT
 [Unit]
-Description=FLOP faucet claim every 3 hours (the faucet pays at most once per rolling 24h)
+Description=FLOP faucet claim every 15 minutes while the faucet is busy (it pays at most once per rolling 24h)
 [Timer]
 OnBootSec=3min
-OnUnitActiveSec=3h
-RandomizedDelaySec=10min
+OnUnitActiveSec=15min
+RandomizedDelaySec=3min
 [Install]
 WantedBy=timers.target
 UNIT
