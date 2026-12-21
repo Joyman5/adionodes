@@ -63,30 +63,60 @@ if [ ! -f "$DIR/wallet.json" ]; then
     if [ -f "$cand" ]; then mv "$cand" "$DIR/wallet.json"; echo "Using $cand"; break; fi
   done
 fi
+NEW_PW=""
 while [ ! -f "$DIR/wallet.json" ]; do
-  echo "Paste the full contents of your EXISTING FLOP testnet wallet.json"
-  echo "(the encrypted keystore, starts with {). Then press Enter on an empty line:"
-  JSON=""
-  while IFS= read -r line; do
-    [ -z "$line" ] && [ -n "$JSON" ] && break
-    JSON+="$line"$'\n'
-  done
-  [ -n "$JSON" ] || { printRed "No input, stopping"; exit 1; }
-  if printf '%s' "$JSON" | python3 -c 'import sys,json; d=json.load(sys.stdin); sys.exit(0 if isinstance(d,dict) and ("encoded" in d or "crypto" in d or "address" in d) else 1)' 2>/dev/null; then
+  echo "Wallet:"
+  echo "  1) I already farm FLOP: paste my existing wallet.json (keeps my vouchers)"
+  echo "  2) I'm new: create a fresh testnet wallet on this server"
+  read -r -p "Choose 1 or 2: " choice
+  case "$choice" in
+  1)
+    echo "Paste the full contents of your EXISTING FLOP testnet wallet.json"
+    echo "(the encrypted keystore, starts with {). Then press Enter on an empty line:"
+    JSON=""
+    while IFS= read -r line; do
+      [ -z "$line" ] && [ -n "$JSON" ] && break
+      JSON+="$line"$'\n'
+    done
+    [ -n "$JSON" ] || { printRed "No input, stopping"; exit 1; }
+    if printf '%s' "$JSON" | python3 -c 'import sys,json; d=json.load(sys.stdin); sys.exit(0 if isinstance(d,dict) and ("encoded" in d or "crypto" in d or "address" in d) else 1)' 2>/dev/null; then
+      umask 077
+      printf '%s' "$JSON" > "$DIR/wallet.json"
+      unset JSON
+      printGreen "wallet.json saved"
+    else
+      printRed "That is not a keystore JSON (an address or DID will not work). Try again."
+    fi
+    ;;
+  2)
+    echo "Choose a password for the new wallet (at least 8 characters, no single quote)."
+    read -r -s -p "password (hidden): " P1; echo
+    read -r -s -p "repeat password:   " P2; echo
+    if [ "$P1" != "$P2" ]; then printRed "Passwords do not match"; continue; fi
+    if [ ${#P1} -lt 8 ]; then printRed "Too short"; continue; fi
+    case "$P1" in *"'"*) printRed "No single quote (') please"; continue ;; esac
     umask 077
-    printf '%s' "$JSON" > "$DIR/wallet.json"
-    unset JSON
-    printGreen "wallet.json saved"
-  else
-    printRed "That is not a keystore JSON (an address or DID will not work). Try again, Ctrl+C to cancel."
-  fi
+    FLOP_NEWPW="$P1" npx --yes --package "@flop-labs/cli@$CLI_VERSION" flop --offline keys generate \
+      --type sr25519 --name flop-agent --out "$DIR/wallet.json" --password-env FLOP_NEWPW \
+      || { printRed "Wallet creation failed"; rm -f "$DIR/wallet.json"; exit 1; }
+    NEW_PW="$P1"; unset P1 P2
+    printGreen "New wallet created"
+    printYellow "BACK IT UP NOW: download $DIR/wallet.json to your computer (Termius: SFTP tab)"
+    printYellow "and keep the password separately. Lose either one and the wallet is gone."
+    echo "Its first faucet claim pays 5 FLOP."
+    read -r -p "Press Enter when the backup is saved... " _
+    ;;
+  *) printRed "Type 1 or 2" ;;
+  esac
 done
 chmod 600 "$DIR/wallet.json"
-npx --yes --package "@flop-labs/cli@$CLI_VERSION" flop keys inspect "$DIR/wallet.json" || true
+npx --yes --package "@flop-labs/cli@$CLI_VERSION" flop --offline keys inspect "$DIR/wallet.json" || true
 
 printGreen "[5/7] Keystore password and settings"
 mkdir -p /etc/flop && chmod 700 /etc/flop
-if [ ! -f "$ENV_FILE" ] || ! grep -q '^FLOP_PW=' "$ENV_FILE"; then
+if [ -n "$NEW_PW" ]; then
+  PW="$NEW_PW"; unset NEW_PW
+elif [ ! -f "$ENV_FILE" ] || ! grep -q '^FLOP_PW=' "$ENV_FILE"; then
   read -r -s -p "keystore password (hidden): " PW; echo
   [ -n "$PW" ] || { printRed "empty password"; exit 1; }
   case "$PW" in *"'"*) printRed "A password with a single quote (') is not supported here"; exit 1 ;; esac
