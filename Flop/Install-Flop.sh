@@ -146,12 +146,33 @@ printGreen "[7/7] Starting"
 mkdir -p "$LIB"
 cat > "$LIB/claim.sh" <<'SH'
 #!/bin/bash
-# One official faucet claim. The faucet itself decides: 5 FLOP first claim, then 10 FLOP per
-# rolling 24h and only after the previous grant paid an independent miner for inference.
+# Official faucet claim. While the faucet answers "busy", retry with the SAME nonce
+# (a repeat never pays twice) for up to ~25 minutes, waiting what the faucet asks.
+# Other refusals (daily cap, 24h cooldown, spend missing) end the run until the next timer tick.
 set -a; . /etc/flop/flop.env; set +a
 cd /opt/flop
-$FLOP_CLI --network testnet --keystore "$FLOP_KEYSTORE" --password-env FLOP_PW faucet request --json 2>&1 \
-  | tee -a /opt/flop/claims.log
+NONCE=""
+END=$(( $(date +%s) + 1500 ))
+while [ "$(date +%s)" -lt "$END" ]; do
+  OUT=$($FLOP_CLI --network testnet --keystore "$FLOP_KEYSTORE" --password-env FLOP_PW faucet request ${NONCE:+--nonce "$NONCE"} --json 2>&1)
+  echo "$(date -u +%FT%TZ) $(printf '%s' "$OUT" | tr -s ' \n' ' ' | cut -c1-400)" >> /opt/flop/claims.log
+  read -r OK REASON WAIT N < <(printf '%s' "$OUT" | python3 -c '
+import sys, json, re
+t = sys.stdin.read(); m = re.search(r"\{.*\}", t, re.S)
+try: d = json.loads(m.group(0)) if m else {}
+except Exception: d = {}
+ok = "1" if d.get("ok") is True or d.get("tx_hash") else "0"
+print(ok, d.get("reason") or "-", int(d.get("retry_after_seconds") or 30), d.get("nonce") or "-")')
+  if [ "$OK" = "1" ]; then echo "faucet: GRANT"; exit 0; fi
+  [ "$N" != "-" ] && NONCE="$N"
+  case "$REASON" in
+    faucet_busy|signing_held|indexer_unavailable|-)
+      [ "$WAIT" -lt 30 ] && WAIT=30
+      echo "faucet: $REASON, retry in ${WAIT}s"
+      sleep $(( WAIT + RANDOM % 15 )) ;;
+    *) echo "faucet: $REASON, next try on the next timer tick"; exit 0 ;;
+  esac
+done
 exit 0
 SH
 chmod 700 "$LIB/claim.sh"
@@ -163,7 +184,7 @@ After=network-online.target
 [Service]
 Type=oneshot
 ExecStart=/bin/bash $LIB/claim.sh
-TimeoutStartSec=15min
+TimeoutStartSec=30min
 UNIT
 cat > /etc/systemd/system/flop-claim.timer <<UNIT
 [Unit]
