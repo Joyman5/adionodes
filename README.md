@@ -1,4 +1,4 @@
-# adionodes: airdrops.io nodes console (concept, v1.1)
+# adionodes: airdrops.io nodes console (concept, v1.2)
 
 An interactive console for installing and managing testnet and airdrop nodes on a server. Same idea as cpinodes from CPITM: node scripts live in a GitHub repo, the console loads them, checks them and runs them. On top of that it adds signed scripts, a review step before anything changes the server, and a proper line editor.
 
@@ -17,7 +17,8 @@ adio >>> nodes                # nodes, requirements, does this server fit
 adio >>> flop                 # open a node
 adio › flop >>> view install  # read the script before running it
 adio › flop >>> install       # asks: [y]es / [v]iew script / [N]o
-adio › flop >>> status
+adio › flop >>> status        # services, wallet, balance, last sessions
+adio › flop >>> vouchers      # agent vouchers and sessions per day
 adio › flop >>> logs          # Ctrl+C stops the logs, the console stays open
 adio › flop >>> back
 adio >>> other docker-install
@@ -91,7 +92,7 @@ tar -xzf adionodes-linux-amd64.tar.gz && ./adionodes
      "guide": "https://airdrops.io/newnode/"
    }
    ```
-2. Scripts `Install-NewNode.sh` and `Delete-NewNode.sh`, optional `Update-`, `Logs-`, `Status-NewNode.sh`.
+2. Scripts `Install-NewNode.sh` and `Delete-NewNode.sh`, optional `Update-`, `Logs-`, `Status-NewNode.sh`. Any other `<Action>-NewNode.sh` becomes an extra command, like `Vouchers-Flop.sh` gives `vouchers flop`.
 3. `sign`, commit, push. The console picks it up on start or after `refresh`, no rebuild.
 
 `containers` feeds the `my` command. Utility scripts go into `Other/` plus `Other/info.json`, diagnostics into `system-commands.json`.
