@@ -16,7 +16,7 @@ function logo {
 #  - inference loop: community spender.sh (0andadream/flop-testnet-faucet-guide), pinned to a
 #    reviewed commit, run with the official CLI, the official RPC and the official offer feed,
 #    and patched from --via force to --via auto (takes a miner-signed offer when one exists)
-#  - stuck-channel refunds: community reclaim script, manual only (adionodes other flop-reclaim)
+#  - stuck-channel refunds: community reclaim script, manual only (airdropsionodes other flop-reclaim)
 CLI_VERSION="0.12.4"
 REPO_URL="https://github.com/0andadream/flop-testnet-faucet-guide"
 PINNED="75666576ed5aa2860c887c6bb577ad796f9a4124"
@@ -29,10 +29,10 @@ logo
 printDelimiter
 printGreen "Installing FLOP testnet agent (faucet + agent vouchers)"
 printDelimiter
-echo "Use a SEPARATE testnet wallet: its password will be stored on this server (root only)."
+echo "Use a test wallet only: its password stays on this server."
 echo ""
 
-printGreen "[1/7] System packages and Node.js 22"
+printGreen "[1/7] Installing Node.js"
 apt-get update
 apt-get install -y curl git jq python3 ca-certificates
 if ! command -v node >/dev/null 2>&1 || [ "$(node -v | cut -d. -f1 | tr -d v)" -lt 22 ]; then
@@ -41,10 +41,10 @@ if ! command -v node >/dev/null 2>&1 || [ "$(node -v | cut -d. -f1 | tr -d v)" -
 fi
 echo "node $(node -v), npm $(npm -v)"
 
-printGreen "[2/7] Official FLOP CLI $CLI_VERSION"
+printGreen "[2/7] Installing the FLOP CLI"
 npx --yes --package "@flop-labs/cli@$CLI_VERSION" flop --version
 
-printGreen "[3/7] Community spender (pinned commit ${PINNED:0:7})"
+printGreen "[3/7] Installing the farming script"
 if [ ! -d "$DIR/.git" ]; then
   git clone "$REPO_URL" "$DIR"
 fi
@@ -66,13 +66,12 @@ fi
 NEW_PW=""
 while [ ! -f "$DIR/wallet.json" ]; do
   echo "Wallet:"
-  echo "  1) I already farm FLOP: paste my existing wallet.json (keeps my vouchers)"
-  echo "  2) I'm new: create a fresh testnet wallet on this server"
+  echo "  1) Use my wallet (paste wallet.json)"
+  echo "  2) Create a new wallet"
   read -r -p "Choose 1 or 2: " choice
   case "$choice" in
   1)
-    echo "Paste the full contents of your EXISTING FLOP testnet wallet.json"
-    echo "(the encrypted keystore, starts with {). Then press Enter on an empty line:"
+    echo "Paste your wallet.json (starts with {), then press Enter on an empty line:"
     JSON=""
     while IFS= read -r line; do
       [ -z "$line" ] && [ -n "$JSON" ] && break
@@ -85,11 +84,11 @@ while [ ! -f "$DIR/wallet.json" ]; do
       unset JSON
       printGreen "wallet.json saved"
     else
-      printRed "That is not a keystore JSON (an address or DID will not work). Try again."
+      printRed "That is not a wallet.json (an address or DID won't work). Try again."
     fi
     ;;
   2)
-    echo "Choose a password for the new wallet (at least 8 characters, no single quote)."
+    echo "Choose a password (8+ characters)."
     read -r -s -p "password (hidden): " P1; echo
     read -r -s -p "repeat password:   " P2; echo
     if [ "$P1" != "$P2" ]; then printRed "Passwords do not match"; continue; fi
@@ -101,10 +100,9 @@ while [ ! -f "$DIR/wallet.json" ]; do
       || { printRed "Wallet creation failed"; rm -f "$DIR/wallet.json"; exit 1; }
     NEW_PW="$P1"; unset P1 P2
     printGreen "New wallet created"
-    printYellow "BACK IT UP NOW: download $DIR/wallet.json to your computer (Termius: SFTP tab)"
-    printYellow "and keep the password separately. Lose either one and the wallet is gone."
-    echo "Its first faucet claim pays 5 FLOP."
-    read -r -p "Press Enter when the backup is saved... " _
+    printYellow "Save a backup now: download $DIR/wallet.json to your computer"
+    printYellow "(Termius: SFTP tab) and keep the password. Lose them and the wallet is gone."
+    read -r -p "Press Enter when saved... " _
     ;;
   *) printRed "Type 1 or 2" ;;
   esac
@@ -112,7 +110,7 @@ done
 chmod 600 "$DIR/wallet.json"
 npx --yes --package "@flop-labs/cli@$CLI_VERSION" flop --offline keys inspect "$DIR/wallet.json" || true
 
-printGreen "[5/7] Keystore password and settings"
+printGreen "[5/7] Saving settings"
 mkdir -p /etc/flop && chmod 700 /etc/flop
 if [ -n "$NEW_PW" ]; then
   PW="$NEW_PW"; unset NEW_PW
@@ -137,14 +135,14 @@ ENV
 unset PW
 chmod 600 "$ENV_FILE"
 
-printGreen "[6/7] Checking the password (signs a claim, submits nothing)"
+printGreen "[6/7] Checking the password"
 set -a; . "$ENV_FILE"; set +a
 if ! bash claim-loop.sh --dry-run; then
   printRed "Dry run failed. Wrong password? Run: rm $ENV_FILE  and install again."
   exit 1
 fi
 
-printGreen "[7/7] Services"
+printGreen "[7/7] Starting"
 mkdir -p "$LIB"
 cat > "$LIB/claim.sh" <<'SH'
 #!/bin/bash
@@ -196,9 +194,7 @@ systemctl enable --now flop-claim.timer flop-spender.service
 systemctl start --no-block flop-claim.service
 
 printDelimiter
-printGreen "✅ FLOP agent is running"
-echo "Status:  adionodes status flop"
-echo "Logs:    adionodes logs flop"
-echo "Reclaim stuck FLOP (manual, check the fee first): adionodes other flop-reclaim"
-printYellow "Keystore: $DIR/wallet.json · password: $ENV_FILE (both root only)"
+printGreen "✅ FLOP is farming"
+echo "The faucet is often busy at first: the server keeps asking every 15 minutes."
+echo "Check it with:  status flop   ·   vouchers flop"
 printDelimiter
