@@ -10,27 +10,26 @@ git clone https://github.com/Joyman5/adionodes && cd adionodes
 tar -xzf adionodes-linux-amd64.tar.gz && bash demo.sh
 ```
 
-Safe things to type: `nodes`, `tempo`, `info`, `view install`, `back`, `my`, `system ports`, `hardware`, `help`. Tab completes commands and node names, arrows walk the history.
+Safe things to type: `nodes`, `flop`, `info`, `view install`, `back`, `system ports`, `hardware`, `help`. Tab completes commands and node names, arrows walk the history.
 
 ```
 adio >>> nodes                # nodes, requirements, does this server fit
-adio >>> tempo                # open a node
-adio › tempo >>> view install # read the script before running it
-adio › tempo >>> install      # asks: [y]es / [v]iew script / [N]o
-adio › tempo >>> status
-adio › tempo >>> logs         # Ctrl+C stops the logs, the console stays open
-adio › tempo >>> back
-adio >>> my                   # which nodes run on this server
+adio >>> flop                 # open a node
+adio › flop >>> view install  # read the script before running it
+adio › flop >>> install       # asks: [y]es / [v]iew script / [N]o
+adio › flop >>> status
+adio › flop >>> logs          # Ctrl+C stops the logs, the console stays open
+adio › flop >>> back
 adio >>> other docker-install
 ```
 
-One-shot from bash: `./adionodes install tempo`, `./adionodes status quip`.
+One-shot from bash: `./adionodes install flop`, `./adionodes status flop`.
 
 ## Folder
 
 | Path | What it is |
 |---|---|
-| `Tempo/`, `Quip/`, `Arcium/` | Node scripts (Install, Delete, Update, Logs, Status) and `info.json` |
+| `Flop/` | FLOP Labs testnet agent: Install, Delete, Update, Logs, Status and `info.json` |
 | `Other/` | Utility scripts: Docker, Rust, UFW, server status |
 | `system-commands.json` | Diagnostic one-liners for the `system` command |
 | `console/` | Go source of the console (standard library only) and `build.sh` |
@@ -51,7 +50,7 @@ The console runs scripts with sudo, so whoever can change the scripts controls e
 7. **Audit log.** Every command, script path and result goes to `~/.adionodes/logs/` (mode 600). History is in `~/.adionodes/history`.
 8. **Tokens.** Only read from the environment, never written to disk. A public scripts repo needs no token at all.
 
-What stays on the operator: the scripts themselves install software with `curl | sh` from Docker, rustup, Anza (Solana) and Arcium, and node keys (Arcium) or secrets (Quip) end up on the server in plain files.
+What stays on the operator: the scripts themselves install software with `curl | sh` from Docker, rustup and NodeSource, and the FLOP keystore and its password end up on the server in root-only files.
 
 ## Release flow
 
@@ -63,7 +62,7 @@ What stays on the operator: the scripts themselves install software with `curl |
 # every change to the scripts
 ./adionodes sign . adionodes-signing.key
 ./adionodes verify .
-git add . && git commit -m "Update Tempo" && git tag v1.2.0 && git push --tags
+git add . && git commit -m "Update Flop" && git tag v1.2.0 && git push --tags
 
 # build the console with the repo and public key baked in
 cd console && ./build.sh Joyman5/adionodes main <PUBLIC_KEY>
