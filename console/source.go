@@ -39,8 +39,31 @@ type SystemCommand struct {
 	Command     string `json:"command"`
 }
 
-// actionPrefixes maps console actions to script file prefixes (Install-Tempo.sh, ...).
-var actionPrefixes = []string{"Install", "Delete", "Update", "Logs", "Status"}
+// actionPrefixes are the standard actions, shown first and in this order.
+// Any other <Action>-<Node>.sh file in a node folder becomes an extra action
+// (for example Vouchers-Flop.sh -> "vouchers").
+var actionPrefixes = []string{"Install", "Status", "Logs", "Update", "Delete"}
+
+// actionNames lists a node's actions: standard ones first, then extras A-Z.
+func (n *Node) actionNames() []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, p := range actionPrefixes {
+		k := strings.ToLower(p)
+		if _, ok := n.Actions[k]; ok {
+			out = append(out, k)
+			seen[k] = true
+		}
+	}
+	var extra []string
+	for k := range n.Actions {
+		if !seen[k] {
+			extra = append(extra, k)
+		}
+	}
+	sort.Strings(extra)
+	return append(out, extra...)
+}
 
 // Source gives access to the scripts repo, either on GitHub or in a local folder.
 type Source interface {
@@ -232,10 +255,16 @@ func loadCatalog(src Source) (*Catalog, error) {
 				n.Name = dir
 			}
 		}
-		for _, a := range actionPrefixes {
-			if f := fmt.Sprintf("%s/%s-%s.sh", dir, a, dir); set[f] {
-				n.Actions[strings.ToLower(a)] = f
+		suffix := "-" + dir + ".sh"
+		for _, f := range paths {
+			if !strings.HasPrefix(f, dir+"/") || !strings.HasSuffix(f, suffix) {
+				continue
 			}
+			base := strings.TrimSuffix(strings.TrimPrefix(f, dir+"/"), suffix)
+			if base == "" || strings.ContainsAny(base, "/ ") {
+				continue
+			}
+			n.Actions[strings.ToLower(base)] = f
 		}
 		cat.Nodes = append(cat.Nodes, n)
 		cat.byKey[strings.ToLower(n.Name)] = n

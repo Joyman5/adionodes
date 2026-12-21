@@ -18,7 +18,7 @@ import (
 
 // Set at build time: -ldflags "-X main.defaultRepo=owner/repo -X main.version=1.0.0"
 var (
-	version       = "1.1.0"
+	version       = "1.2.0"
 	defaultRepo   = "OWNER/REPO"
 	defaultBranch = "main"
 )
@@ -178,8 +178,12 @@ func (a *App) exec(lineIn string) bool {
 
 	// Actions inside a node context: "install", "logs", ...
 	if a.current != nil {
+		if _, has := a.current.Actions[cmd]; has && len(args) == 0 {
+			a.action(a.current, cmd)
+			return false
+		}
 		switch cmd {
-		case "install", "delete", "remove", "update", "logs", "status":
+		case "remove":
 			if len(args) == 0 {
 				a.action(a.current, cmd)
 				return false
@@ -255,11 +259,22 @@ func (a *App) exec(lineIn string) bool {
 			a.action(n, cmd)
 		}
 	default:
+		if len(args) == 1 {
+			if n := a.cat.Find(args[0]); n != nil {
+				if _, has := n.Actions[cmd]; has {
+					a.action(n, cmd)
+					return false
+				}
+			}
+		}
 		if n := a.cat.Find(cmd); n != nil {
 			a.current = n
 			a.nodeInfo(n)
-			info("You are in %s. Type %s, %s, %s, %s, %s or %s", paint(cBold, n.Name),
-				paint(cBold, "install"), paint(cBold, "status"), paint(cBold, "logs"), paint(cBold, "update"), paint(cBold, "delete"), paint(cBold, "back"))
+			var bold []string
+			for _, act := range n.actionNames() {
+				bold = append(bold, paint(cBold, act))
+			}
+			info("You are in %s. Type %s or %s", paint(cBold, n.Name), strings.Join(bold, ", "), paint(cBold, "back"))
 			return false
 		}
 		fail("Unknown command %q. Type %s", cmd, paint(cBold, "help"))
@@ -311,7 +326,7 @@ func (a *App) help() {
 		{"nodes", "List nodes with requirements and whether this server fits"},
 		{"my", "Nodes installed on this server and their state"},
 		{"<node>", "Open a node, for example: " + a.exampleNode()},
-		{"install <node>", "Install a node (also: delete, update, logs, status)"},
+		{"install <node>", "Install a node (also: status, logs, update, delete and any extra action the node lists)"},
 		{"info <node>", "Requirements of a node compared to this server"},
 		{"view <node> <action>", "Read a script before running it"},
 		{"system [name]", "Server diagnostics: ports, disk, memory, docker..."},
@@ -351,12 +366,7 @@ func (a *App) nodes() {
 	var rows [][]string
 	for _, n := range a.cat.Nodes {
 		fit := checkFit(n, a.sys)
-		var acts []string
-		for _, p := range actionPrefixes {
-			if _, has := n.Actions[strings.ToLower(p)]; has {
-				acts = append(acts, strings.ToLower(p))
-			}
-		}
+		acts := n.actionNames()
 		rows = append(rows, []string{strings.ToLower(n.Name), dash(n.CPU), dash(n.RAM), dash(n.Disk), dash(n.OS), fitMark(fit.all()), strings.Join(acts, " ")})
 	}
 	table([]string{"NODE", "CPU", "RAM", "DISK", "OS", "FITS", "ACTIONS"}, rows, map[int]func(string) string{
@@ -418,11 +428,7 @@ func (a *App) nodeInfo(n *Node) {
 }
 
 func isAction(s string) bool {
-	switch strings.ToLower(s) {
-	case "install", "delete", "update", "logs", "status":
-		return true
-	}
-	return false
+	return s != "" && !strings.ContainsAny(s, "/ ")
 }
 
 func (a *App) action(n *Node, act string) {

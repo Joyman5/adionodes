@@ -291,26 +291,48 @@ func (a *App) completer(before string) []string {
 			"install", "delete", "update", "logs", "status", "info", "view", "history"}, nodeNames()...)
 		if a.current != nil {
 			pool = append(pool, "back")
+			pool = append(pool, a.current.actionNames()...)
+		} else if a.cat != nil {
+			for _, n := range a.cat.Nodes {
+				pool = append(pool, n.actionNames()...)
+			}
 		}
 	case 2:
 		switch strings.ToLower(f[0]) {
 		case "install", "delete", "remove", "update", "logs", "status", "info", "check", "view":
 			if a.current != nil && strings.ToLower(f[0]) == "view" {
-				pool = append(pool, "install", "delete", "update", "logs", "status")
+				pool = append(pool, a.current.actionNames()...)
 			}
 			pool = append(pool, nodeNames()...)
+		default:
+			// an extra action such as "vouchers": suggest the nodes that have it
+			if a.cat != nil {
+				for _, n := range a.cat.Nodes {
+					if _, has := n.Actions[strings.ToLower(f[0])]; has {
+						pool = append(pool, strings.ToLower(n.Name))
+					}
+				}
+			}
 		case "system", "sys":
+			if a.cat == nil {
+				break
+			}
 			for _, c := range a.cat.System {
 				pool = append(pool, c.Name)
 			}
 		case "other", "tools":
+			if a.cat == nil {
+				break
+			}
 			for _, s := range a.cat.Other {
 				pool = append(pool, s.Name)
 			}
 		}
 	case 3:
-		if strings.ToLower(f[0]) == "view" {
-			pool = []string{"install", "delete", "update", "logs", "status"}
+		if strings.ToLower(f[0]) == "view" && a.cat != nil {
+			if n := a.cat.Find(f[1]); n != nil {
+				pool = n.actionNames()
+			}
 		}
 	}
 	var out []string
